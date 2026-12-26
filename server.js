@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import zlib from "node:zlib";
+import crypto from "node:crypto";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 
@@ -11,8 +12,18 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = process.env.PORT || 3000;
+// Contrasena de acceso. Obligatoria en Render porque la URL es publica.
+const APP_PASSWORD = process.env.APP_PASSWORD || "";
+if (process.env.RENDER && !APP_PASSWORD) {
+  console.error("Define la variable APP_PASSWORD en Render antes de iniciar.");
+  process.exit(1);
+}
 // Solo este equipo por defecto. HOST=0.0.0.0 expone la app a la red local (sin autenticacion).
 const HOST = process.env.HOST || "127.0.0.1";
+// En GitHub Codespaces se accede por un dominio propio de este codespace
+const CODESPACE_HOST = process.env.CODESPACE_NAME
+  ? `${process.env.CODESPACE_NAME}-${PORT}.${process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}`
+  : null;
 const PUBLIC_DIR = path.join(__dirname, "public");
 const BIN_DIR = path.join(__dirname, "bin");
 
@@ -826,17 +837,35 @@ async function handleZip(reqUrl, res) {
   await streamZipStore(res, job.files, job.zipName, { okCount: job.total - job.failed, failCount: job.failed });
 }
 
+// Pide usuario (cualquiera) y la contrasena definida en APP_PASSWORD
+const sha = (text) => crypto.createHash("sha256").update(text).digest();
+function isAuthorized(req) {
+  if (!APP_PASSWORD) return true;
+  const [scheme, encoded] = String(req.headers.authorization || "").split(" ");
+  if (scheme !== "Basic" || !encoded) return false;
+  const decoded = Buffer.from(encoded, "base64").toString("utf8");
+  const password = decoded.slice(decoded.indexOf(":") + 1);
+  return crypto.timingSafeEqual(sha(password), sha(APP_PASSWORD));
+}
+
 // Evita que otras webs abiertas en el navegador usen la API (CSRF / DNS rebinding)
 function isAllowedRequest(req) {
-  if (HOST !== "127.0.0.1") return true;
-  const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/i;
-  if (!local.test(req.headers.host || "")) return false;
   if (req.headers["sec-fetch-site"] === "cross-site" && req.url.startsWith("/api/")) return false;
+  if (HOST !== "127.0.0.1") return true;
+  const allowed = (value) => /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(value) || value === CODESPACE_HOST;
+  if (!allowed(req.headers.host || "")) return false;
   const origin = req.headers.origin;
-  return !origin || local.test(origin.replace(/^https?:\/\//i, ""));
+  return !origin || allowed(origin.replace(/^https?:\/\//i, ""));
 }
 
 async function route(req, res) {
+  if (req.url === "/healthz") return sendJson(res, 200, { ok: true });
+  if (!isAuthorized(req)) {
+    // Pausa para frenar los intentos de adivinar la contrasena
+    if (req.headers.authorization) await new Promise((r) => setTimeout(r, 1500));
+    res.writeHead(401, { "WWW-Authenticate": 'Basic realm="MusicDown", charset="UTF-8"' });
+    return res.end("Acceso restringido");
+  }
   if (!isAllowedRequest(req)) return sendJson(res, 403, { error: "Origen no permitido" });
   const reqUrl = parseUrl(req);
 

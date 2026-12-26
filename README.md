@@ -48,3 +48,20 @@ Usa esta herramienta solo para contenido que tengas derecho a descargar (dominio
 
 ## Ajustes
 - CACHE_MAX_MB: tamano maximo de la cache (por defecto 2048).
+
+## Ejecutar en GitHub (Codespaces)
+
+1. En el repositorio: **Code → Codespaces → Create codespace**.
+2. Espera a que termine la instalacion (Node, ffmpeg y yt-dlp). El servidor arranca solo.
+3. Abre la pestana **Ports** y entra al puerto **3000**. Dejalo en privado: la app no tiene contrasena.
+
+Si el servidor no esta activo, ejecuta `npm start`. YouTube suele bloquear servidores en la nube
+(error 403 o "confirm you're not a bot"); en ese caso usa la app en tu PC.
+Descarga solo contenido que tengas permiso de descargar.
+
+## Desplegar en Render
+
+1. En Render: **New → Blueprint** y elige este repositorio y la rama.
+2. Escribe `APP_PASSWORD` (usa una contrasena larga).
+3. Al entrar a la web, el usuario puede ser cualquiera; la contrasena es `APP_PASSWORD`.
+
