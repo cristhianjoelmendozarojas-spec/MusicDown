@@ -534,7 +534,8 @@ async function handleSearch(reqUrl, res) {
         sizeIsEstimate: Boolean(mp3Estimate),
         inCache,
         url: url || (id ? `https://www.youtube.com/watch?v=${id}` : ""),
-        thumbnail: thumbnail || (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : "")
+        // Al buscar, yt-dlp devuelve "NA" en este campo: se usa la miniatura del video (16:9)
+        thumbnail: /^https:\/\//.test(thumbnail) ? thumbnail : `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`
       };
     }).filter((x) => x.id);
     if (isCategory) {
