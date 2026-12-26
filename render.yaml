@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: musicdown
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_PASSWORD
+        sync: false
+      - key: ZIP_CONCURRENCY
+        value: "1"
+      - key: CACHE_MAX_MB
+        value: "200"
