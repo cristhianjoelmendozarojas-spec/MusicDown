@@ -30,8 +30,30 @@
     .summary-pill { background: #f1f3f5; border-radius: 999px; padding: 4px 10px; font-size: 0.8rem; color: #495057; }
     .empty { border: 1px dashed #d7dde5; border-radius: 12px; padding: 28px 16px; text-align: center; color: #6c757d; background: #fbfcfd; }
     @media (max-width: 767.98px) {
-      .thumb { width: 84px; height: 48px; }
       .btn-download { width: 100%; }
+    }
+    /* === Adaptacion a pantallas === */
+    .min-w-0 { min-width: 0; }
+    .song-title, .song-save, .meta { overflow-wrap: anywhere; }
+    .thumb { aspect-ratio: 16 / 9; height: auto; width: clamp(72px, 16vw, 128px); }
+    @media (min-width: 1400px) { .app-shell { max-width: 1140px; } }
+    @media (max-width: 767.98px) {
+      /* en celular, controles mas faciles de tocar */
+      .form-control, .form-select, .form-select-sm { font-size: 1rem; }
+      .btn { min-height: 40px; }
+      .form-check-input { width: 1.25rem; height: 1.25rem; }
+      #mode, #quality { width: 100% !important; }
+      .options > div { width: 100%; }
+      .options label { min-width: 4.5rem; }
+      .result-actions { width: 100%; display: grid !important; grid-template-columns: 1fr; }
+    }
+    @media (max-width: 575.98px) {
+      .song-row { flex-wrap: wrap; }
+      .song-info { flex: 1 0 100%; }
+      .thumb { width: calc(100% - 2.25rem); }
+      /* categorias en una sola fila deslizable */
+      #categories { flex-wrap: nowrap !important; overflow-x: auto; align-items: center; padding-bottom: 4px; }
+      #categories > * { flex: 0 0 auto; }
     }
     [data-bs-theme="dark"] .search-card, [data-bs-theme="dark"] .results-card, [data-bs-theme="dark"] .song-item { border-color: var(--bs-border-color); }
     [data-bs-theme="dark"] .song-item, [data-bs-theme="dark"] .empty { background: var(--bs-tertiary-bg); border-color: var(--bs-border-color); }
@@ -73,7 +95,7 @@
             <button id="btn" class="btn btn-success">Buscar</button>
           </div>
         </div>
-        <div class="d-flex flex-wrap gap-3 align-items-center mt-3">
+        <div class="options d-flex flex-wrap gap-3 align-items-center mt-3">
           <div class="d-flex align-items-center gap-2">
             <label for="mode" class="small text-secondary mb-0">Modo</label>
             <select id="mode" class="form-select form-select-sm" style="width:auto;">
@@ -111,7 +133,7 @@
               <span class="summary-pill">Tamano aprox: <strong id="selSize">0 B</strong></span>
             </div>
           </div>
-          <div class="d-flex flex-wrap gap-2">
+          <div class="result-actions d-flex flex-wrap gap-2">
             <button id="selectAll" class="btn btn-outline-secondary btn-sm" disabled>Seleccionar todo</button>
             <button id="downloadIndividually" class="btn btn-success btn-sm" disabled>Descargar una por una (rapido)</button>
             <button id="downloadSelected" class="btn btn-outline-success btn-sm" disabled>Descargar seleccionadas (ZIP)</button>
@@ -294,12 +316,12 @@
         const heading = it.artist && it.artist !== items[idx - 1]?.artist ? `<h3 class="h6 mt-2 mb-0">${esc(it.artist)}</h3>` : '';
         return `${heading}
           <div class="song-item">
-            <div class="d-flex gap-2 gap-md-3 align-items-start align-items-md-center">
+            <div class="song-row d-flex gap-2 gap-md-3 align-items-start align-items-md-center">
               <div class="pt-1">
                 <input class="form-check-input sel" type="checkbox" data-index="${idx}" ${selected.has(idx) ? 'checked' : ''} aria-label="Seleccionar cancion ${idx + 1}">
               </div>
-              <img class="thumb" src="${esc(it.thumbnail)}" alt="" loading="lazy" />
-              <div class="flex-grow-1 min-w-0">
+              <img class="thumb" width="320" height="180" src="${esc(it.thumbnail)}" alt="" loading="lazy" />
+              <div class="song-info flex-grow-1 min-w-0">
                 <p class="song-title">${idx + 1}. ${esc(it.title)}</p>
                 <p class="song-save">Guardar como: ${saveName}</p>
                 <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
